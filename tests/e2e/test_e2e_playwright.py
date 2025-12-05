@@ -24,3 +24,45 @@ def test_homepage_loads(page, fastapi_server):
     # Check that login/register instructions are shown
     instructions = page.locator('p:has-text("Please login or register")')
     assert instructions.is_visible()
+
+@pytest.mark.e2e
+def test_login_validation_error_handling(page, fastapi_server):
+    """Test that login form handles invalid credentials (stays on login page)."""
+    page.goto(f"{fastapi_server}login")
+    
+    # Try to login with invalid credentials
+    page.fill('#username', 'invalid_user')
+    page.fill('#password', 'wrong_password')
+    page.click('button[type="submit"]')
+    
+    # Wait a moment for potential redirect, then verify we're still on login page
+    page.wait_for_timeout(1000)  # Wait 1 second
+    assert 'login' in page.url
+
+@pytest.mark.e2e
+def test_registration_to_login_flow(page, fastapi_server):
+    """Test basic registration form submission and redirect to login."""
+    page.goto(f"{fastapi_server}register")
+    
+    # Fill registration form with valid data
+    page.fill('#first_name', 'Test')
+    page.fill('#last_name', 'User')
+    page.fill('#email', 'testuser@example.com')
+    page.fill('#username', 'testuser123')
+    page.fill('#password', 'SecurePass123!')
+    page.fill('#confirm_password', 'SecurePass123!')
+    page.click('button[type="submit"]')
+    
+    # Should redirect to login page after successful registration
+    page.wait_for_url('**/login')
+    assert 'login' in page.url
+
+@pytest.mark.e2e
+def test_unauthenticated_dashboard_redirect(page, fastapi_server):
+    """Test that accessing dashboard without authentication redirects to login."""
+    # Try to access dashboard directly without authentication
+    page.goto(f"{fastapi_server}dashboard")
+    
+    # Should be redirected to login page
+    page.wait_for_url('**/login')
+    assert 'login' in page.url
